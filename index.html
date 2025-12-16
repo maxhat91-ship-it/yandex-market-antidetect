@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Антидетект Яндекс.Маркет</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .status-box {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+            border-left: 5px solid #667eea;
+        }
+        .button {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            margin: 20px 0;
+            letter-spacing: 1px;
+        }
+        .button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+        .button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        .logs {
+            background: #1a1a1a;
+            color: #00ff9d;
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+            border-radius: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 20px 0;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .fingerprint-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .info-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .info-card h3 {
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .info-card p {
+            color: #333;
+            font-weight: 500;
+            word-break: break-all;
+        }
+        .progress-container {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            border-radius: 4px;
+            width: 0%;
+            transition: width 1s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛡️ Антидетект Яндекс.Маркет</h1>
+        
+        <div class="status-box">
+            <div id="status">✅ Система готова к работе</div>
+            <div class="progress-container">
+                <div id="progressBar" class="progress-bar"></div>
+            </div>
+        </div>
+        
+        <button onclick="startAntiDetect()" id="startBtn" class="button">
+            🚀 ЗАПУСТИТЬ АНТИДЕТЕКТ СИСТЕМУ
+        </button>
+        
+        <div class="fingerprint-info" id="fingerprintInfo">
+            <!-- Динамически заполнится -->
+        </div>
+        
+        <div class="logs" id="logOutput">
+&gt; Система инициализирована<br>
+&gt; Ожидание запуска...
+        </div>
+        
+        <div style="text-align: center; margin-top: 30px; color: #666; font-size: 14px;">
+            🔒 Система работает в вашем браузере. Никакие данные не отправляются на сервер.
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // КОНФИГУРАЦИЯ
+        // ============================================
+        const CONFIG = {
+            CHROME_VERSIONS: ['120', '121', '122', '123', '124'],
+            FIREFOX_VERSIONS: ['121', '122', '123', '124'],
+            SAFARI_VERSIONS: ['17', '18'],
+            
+            OS_CONFIGS: {
+                WINDOWS: [
+                    {os: 'Windows NT 10.0', platform: 'Win32'},
+                    {os: 'Windows NT 11.0', platform: 'Win32'}
+                ],
+                MAC: [
+                    {os: 'Macintosh; Intel Mac OS X 10_15_7', platform: 'MacIntel'},
+                    {os: 'Macintosh; Intel Mac OS X 11_0_0', platform: 'MacIntel'},
+                    {os: 'Macintosh; Apple Silicon', platform: 'MacIntel'}
+                ],
+                LINUX: [
+                    {os: 'X11; Linux x86_64', platform: 'Linux x86_64'},
+                    {os: 'X11; Ubuntu; Linux x86_64', platform: 'Linux x86_64'}
+                ]
+            },
+            
+            VIEWPORTS: [
+                {width: 1920, height: 1080, deviceScaleFactor: 1},
+                {width: 1366, height: 768, deviceScaleFactor: 1},
+                {width: 1440, height: 900, deviceScaleFactor: 1},
+                {width: 1536, height: 864, deviceScaleFactor: 1}
+            ],
+            
+            TIMEZONES: [
+                'Europe/Moscow', 'Europe/Kaliningrad', 'Europe/Samara',
+                'Asia/Yekaterinburg', 'Asia/Omsk', 'Asia/Krasnoyarsk',
+                'Asia/Irkutsk', 'Asia/Yakutsk', 'Asia/Vladivostok'
+            ],
+            
+            LANGUAGES: [
+                'ru-RU,ru;q=0.9',
+                'ru,en-US;q=0.9,en;q=0.8',
+                'ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7'
+            ],
+            
+            WEBGL_CONFIGS: [
+                {vendor: 'Intel Inc.', renderer: 'Intel Iris OpenGL Engine'},
+                {vendor: 'NVIDIA Corporation', renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060)'},
+                {vendor: 'Google Inc. (ANGLE)', renderer: 'ANGLE (Intel, Intel(R) UHD Graphics Direct3D11)'},
+                {vendor: 'Apple Inc.', renderer: 'Apple M1 Pro'}
+            ]
+        };
+
+        // ============================================
+        // ЛОГГЕР
+        // ============================================
+        const logger = {
+            log: (msg) => {
+                const logEl = document.getElementById('logOutput');
+                const time = new Date().toLocaleTimeString();
+                logEl.innerHTML += `&gt; [${time}] ${msg}<br>`;
+                logEl.scrollTop = logEl.scrollHeight;
+                console.log(`[ANTIDETECT] ${msg}`);
+            },
+            error: (msg) => {
+                const logEl = document.getElementById('logOutput');
+                const time = new Date().toLocaleTimeString();
+                logEl.innerHTML += `&gt; [${time}] ❌ ${msg}<br>`;
+                logEl.scrollTop = logEl.scrollHeight;
+                console.error(`[ANTIDETECT] ${msg}`);
+            },
+            success: (msg) => {
+                const logEl = document.getElementById('logOutput');
+                const time = new Date().toLocaleTimeString();
+                logEl.innerHTML += `&gt; [${time}] ✅ ${msg}<br>`;
+                logEl.scrollTop = logEl.scrollHeight;
+                console.log(`[ANTIDETECT] ${msg}`);
+            }
+        };
+
+        // ============================================
+        // ГЕНЕРАТОР FINGERPRINT
+        // ============================================
+        class FingerprintGenerator {
+            static randomItem(arr) {
+                return arr[Math.floor(Math.random() * arr.length)];
+            }
+            
+            static generateUserAgent() {
+                const osType = this.randomItem(['WINDOWS', 'MAC', 'LINUX']);
+                const osConfig = this.randomItem(CONFIG.OS_CONFIGS[osType]);
+                const browser = this.randomItem(['chrome', 'firefox', 'safari']);
+                
+                if (browser === 'chrome') {
+                    const version = this.randomItem(CONFIG.CHROME_VERSIONS);
+                    const build = Math.floor(Math.random() * 9999);
+                    const patch = Math.floor(Math.random() * 99);
+                    return `Mozilla/5.0 (${osConfig.os}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version}.0.${build}.${patch} Safari/537.36`;
+                }
+                
+                if (browser === 'firefox') {
+                    const version = this.randomItem(CONFIG.FIREFOX_VERSIONS);
+                    return `Mozilla/5.0 (${osConfig.os}; rv:${version}.0) Gecko/20100101 Firefox/${version}.0`;
+                }
+                
+                if (browser === 'safari') {
+                    const version = this.randomItem(CONFIG.SAFARI_VERSIONS);
+                    return `Mozilla/5.0 (${osConfig.os}) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${version}.0 Safari/605.1.15`;
+                }
+            }
+            
+            static generateFingerprint() {
+                const viewport = this.randomItem(CONFIG.VIEWPORTS);
+                const userAgent = this.generateUserAgent();
+                const timezone = this.randomItem(CONFIG.TIMEZONES);
+                const language = this.randomItem(CONFIG.LANGUAGES);
+                const webgl = this.randomItem(CONFIG.WEBGL_CONFIGS);
+                
+                // Определяем платформу из User-Agent
+                let platform = 'Win32';
+                if (userAgent.includes('Macintosh')) platform = 'MacIntel';
+                if (userAgent.includes('Linux')) platform = 'Linux x86_64';
+                
+                return {
+                    userAgent,
+                    platform,
+                    viewport,
+                    timezone,
+                    language,
+                    webgl,
+                    hardwareConcurrency: this.randomItem([4, 6, 8, 12]),
+                    deviceMemory: this.randomItem([4, 8, 16]),
+                    colorDepth: this.randomItem([24, 30]),
+                    pixelRatio: viewport.deviceScaleFactor,
+                    timestamp: Date.now()
+                };
+            }
+        }
+
+        // ============================================
+        // СИСТЕМА АНТИДЕТЕКТА
+        // ============================================
+        class AntiDetectSystem {
+            constructor() {
+                this.fingerprint = null;
+                this.isApplied = false;
+            }
+            
+            updateProgress(percent, message) {
+                document.getElementById('progressBar').style.width = percent + '%';
+                document.getElementById('status').textContent = message;
+                logger.log(message);
+            }
+            
+            async applyFingerprint(fingerprint) {
+                this.updateProgress(10, 'Начинаем применение отпечатка...');
+                
+                try {
+                    // 1. User-Agent и платформа
+                    this.updateProgress(20, 'Устанавливаем User-Agent...');
+                    this.overrideNavigator('userAgent', fingerprint.userAgent);
+                    this.overrideNavigator('platform', fingerprint.platform);
+                    this.overrideNavigator('appVersion', fingerprint.userAgent);
+                    
+                    // 2. Языки
+                    this.updateProgress(30, 'Настраиваем языки...');
+                    this.overrideNavigator('language', fingerprint.language.split(',')[0]);
+                    this.overrideNavigator('languages', () => ['ru-RU', 'ru', 'en-US', 'en']);
+                    
+                    // 3. Часовой пояс
+                    this.updateProgress(40, 'Меняем часовой пояс...');
+                    this.overrideTimezone(fingerprint.timezone);
+                    
+                    // 4. WebGL спуфинг
+                    this.updateProgress(50, 'Настраиваем WebGL...');
+                    this.spoofWebGL(fingerprint.webgl);
+                    
+                    // 5. Canvas спуфинг
+                    this.updateProgress(60, 'Настраиваем Canvas...');
+                    this.spoofCanvas();
+                    
+                    // 6. Свойства экрана
+                    this.updateProgress(70, 'Настраиваем разрешение экрана...');
+                    this.spoofScreen(fingerprint.viewport);
+                    
+                    // 7. WebDriver и автоматизация
+                    this.updateProgress(80, 'Скрываем автоматизацию...');
+                    this.hideAutomation();
+                    
+                    // 8. Очистка cookies Яндекс
+                    this.updateProgress(90, 'Очищаем cookies...');
+                    this.clearYandexCookies();
+                    
+                    this.updateProgress(100, '✅ Антидетект система активирована!');
+                    this.isApplied = true;
+                    this.fingerprint = fingerprint;
+                    
+                    logger.success('Все параметры успешно применены');
+                    return true;
+                    
+                } catch (error) {
+                    logger.error(`Ошибка: ${error.message}`);
+                    return false;
+                }
+            }
+            
+            overrideNavigator(property, value) {
+                if (typeof value === 'function') {
+                    Object.defineProperty(navigator, property, {
+                        get: value,
+                        configurable: true
+                    });
+                } else {
+                    Object.defineProperty(navigator, property, {
+                        value: value,
+                        writable: false,
+                        configurable: true
+                    });
+                }
+            }
+            
+            overrideTimezone(timezone) {
+                const originalDateTimeFormat = Intl.DateTimeFormat;
+                Intl.DateTimeFormat = function(locales, options) {
+                    if (options && options.timeZone) {
+                        options.timeZone = timezone;
+                    }
+                    return new originalDateTimeFormat(locales, { ...options, timeZone: timezone });
+                };
+                
+                // Переопределяем Date.prototype
+                const originalToLocaleString = Date.prototype.toLocaleString;
+                Date.prototype.toLocaleString = function(locales, options) {
+                    return originalToLocaleString.call(this, locales, { ...options, timeZone: timezone });
+                };
+            }
+            
+            spoofWebGL(webglConfig) {
+                if (!window.WebGLRenderingContext) return;
+                
+                const originalGetParameter = WebGLRenderingContext.prototype.getParameter;
+                WebGLRenderingContext.prototype.getParameter = function(parameter) {
+                    switch (parameter) {
+                        case 37445: // VENDOR
+                            return webglConfig.vendor;
+                        case 37446: // RENDERER
+                            return webglConfig.renderer;
+                        case 34076: // UNMASKED_VENDOR_WEBGL
+                            return webglConfig.vendor;
+                        case 34077: // UNMASKED_RENDERER_WEBGL
+                            return webglConfig.renderer;
+                        default:
+                            return originalGetParameter.call(this, parameter);
+                    }
+                };
+                
+                // Для WebGL2
+                if (window.WebGL2RenderingContext) {
+                    const originalGetParameter2 = WebGL2RenderingContext.prototype.getParameter;
+                    WebGL2RenderingContext.prototype.getParameter = function(parameter) {
+                        switch (parameter) {
+                            case 37445:
+                                return webglConfig.vendor;
+                            case 37446:
+                                return webglConfig.renderer;
+                            default:
+                                return originalGetParameter2.call(this, parameter);
+                        }
+                    };
+                }
+            }
+            
+            spoofCanvas() {
+                const originalToDataURL = HTMLCanvasElement.prototype.toDataURL;
+                HTMLCanvasElement.prototype.toDataURL = function(type, ...args) {
+                    const context = this.getContext('2d');
+                    if (context) {
+                        const imageData = context.getImageData(0, 0, this.width, this.height);
+                        const data = imageData.data;
+                        
+                        // Добавляем случайный шум
+                        for (let i = 0; i < data.length; i += 4) {
+                            const noise = Math.floor(Math.random() * 3) - 1;
+                            data[i] = Math.min(255, Math.max(0, data[i] + noise));
+                            data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + noise));
+                            data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + noise));
+                        }
+                        
+                        context.putImageData(imageData, 0, 0);
+                    }
+                    
+                    return originalToDataURL.call(this, type, ...args);
+                };
+            }
+            
+            spoofScreen(viewport) {
+                Object.defineProperty(window.screen, 'width', {
+                    get: () => viewport.width,
+                    configurable: true
+                });
+                
+                Object.defineProperty(window.screen, 'height', {
+                    get: () => viewport.height,
+                    configurable: true
+                });
+                
+                Object.defineProperty(window.screen, 'availWidth', {
+                    get: () => viewport.width - 100,
+                    configurable: true
+                });
+                
+                Object.defineProperty(window.screen, 'availHeight', {
+                    get: () => viewport.height - 100,
+                    configurable: true
+                });
+                
+                Object.defineProperty(window.screen, 'colorDepth', {
+                    get: () => 24,
+                    configurable: true
+                });
+                
+                Object.defineProperty(window.screen, 'pixelDepth', {
+                    get: () => 24,
+                    configurable: true
+                });
+            }
+            
+            hideAutomation() {
+                // WebDriver
+                Object.defineProperty(navigator, 'webdriver', {
+                    get: () => undefined,
+                    configurable: true
+                });
+                
+                // Chrome (если есть)
+                if (window.chrome) {
+                    Object.defineProperty(window, 'chrome', {
+                        get: () => ({
+                            runtime: {},
+                            loadTimes: () => {},
+                            csi: () => {},
+                            app: {}
+                        }),
+                        configurable: true
+                    });
+                }
+                
+                // Permissions
+                Object.defineProperty(navigator, 'permissions', {
+                    get: () => ({
+                        query: () => Promise.resolve({ state: 'granted' })
+                    }),
+                    configurable: true
+                });
+            }
+            
+            clearYandexCookies() {
+                try {
+                    const domains = [
+                        '.yandex.ru',
+                        'yandex.ru',
+                        '.market.yandex.ru',
+                        'market.yandex.ru',
+                        '.yandex.net',
+                        'yandex.net'
+                    ];
+                    
+                    domains.forEach(domain => {
+                        document.cookie.split(';').forEach(cookie => {
+                            const name = cookie.split('=')[0].trim();
+                            const expires = 'Thu, 01 Jan 1970 00:00:00 UTC';
+                            document.cookie = `${name}=; expires=${expires}; path=/; domain=${domain}`;
+                            document.cookie = `${name}=; expires=${expires}; path=/;`;
+                        });
+                    });
+                    
+                    // Очистка localStorage
+                    const keysToRemove = [
+                        '_ym_uid', '_ym_d', '_ym_isad', 'yandexuid',
+                        'yandex_login', 'yandex_gid', 'i', 'ys'
+                    ];
+                    
+                    keysToRemove.forEach(key => {
+                        try {
+                            localStorage.removeItem(key);
+                            sessionStorage.removeItem(key);
+                        } catch (e) {}
+                    });
+                    
+                    logger.success('Cookies Яндекс очищены');
+                } catch (error) {
+                    logger.error('Ошибка очистки cookies: ' + error.message);
+                }
+            }
+            
+            displayFingerprintInfo() {
+                const container = document.getElementById('fingerprintInfo');
+                if (!this.fingerprint) return;
+                
+                const fp = this.fingerprint;
+                container.innerHTML = `
+                    <div class="info-card">
+                        <h3>🌐 Браузер</h3>
+                        <p>${fp.userAgent.split(') ')[0]})</p>
+                    </div>
+                    <div class="info-card">
+                        <h3>🖥️ Разрешение</h3>
+                        <p>${fp.viewport.width} × ${fp.viewport.height}</p>
+                    </div>
+                    <div class="info-card">
+                        <h3>🗺️ Часовой пояс</h3>
+                        <p>${fp.timezone}</p>
+                    </div>
+                    <div class="info-card">
+                        <h3>🎮 Видеокарта</h3>
+                        <p>${fp.webgl.vendor}<br>${fp.webgl.renderer}</p>
+                    </div>
+                `;
+            }
+            
+            async openYandexMarket() {
+                if (!this.isApplied) {
+                    logger.error('Сначала примените антидетект!');
+                    return;
+                }
+                
+                logger.log('Открываем Яндекс.Маркет...');
+                
+                // Добавляем случайные задержки как у человека
+                await this.humanDelay(1000, 2000);
+                
+                // Создаем iframe или открываем в новом окне
+                const url = 'https://market.yandex.ru?utm_source=antidetect&nocache=' + Date.now();
+                
+                // Пробуем открыть в новом окне (работает в некоторых браузерах)
+                const newWindow = window.open(url, '_blank');
+                
+                if (!newWindow) {
+                    // Если всплывающие окна заблокированы, открываем в iframe
+                    logger.log('Всплывающие окна заблокированы, открываем в этой вкладке...');
+                    window.location.href = url;
+                }
+            }
+            
+            async humanDelay(min, max) {
+                const delay = min + Math.random() * (max - min);
+                logger.log(`Ждем ${Math.round(delay)}ms (эмуляция человека)`);
+                return new Promise(resolve => setTimeout(resolve, delay));
+            }
+            
+            getDetectionTest() {
+                const tests = {
+                    webdriver: navigator.webdriver === undefined,
+                    userAgentChanged: navigator.userAgent !== this.fingerprint?.userAgent ? '❌' : '✅',
+                    timezoneSpoofed: Intl.DateTimeFormat().resolvedOptions().timeZone === this.fingerprint?.timezone ? '✅' : '❌',
+                    cookiesCleared: document.cookie.includes('yandexuid') ? '❌' : '✅'
+                };
+                
+                return tests;
+            }
+        }
+
+        // ============================================
+        // ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ
+        // ============================================
+        let antiDetectSystem = null;
+
+        // ============================================
+        // ФУНКЦИИ ДЛЯ КНОПОК
+        // ============================================
+        async function startAntiDetect() {
+            const btn = document.getElementById('startBtn');
+            btn.disabled = true;
+            btn.textContent = '🔄 ПРИМЕНЯЕМ АНТИДЕТЕКТ...';
+            
+            // Инициализируем систему
+            antiDetectSystem = new AntiDetectSystem();
+            
+            // Генерируем новый отпечаток
+            const fingerprint = FingerprintGenerator.generateFingerprint();
+            
+            // Применяем антидетект
+            const success = await antiDetectSystem.applyFingerprint(fingerprint);
+            
+            if (success) {
+                // Показываем информацию
+                antiDetectSystem.displayFingerprintInfo();
+                
+                // Меняем кнопку
+                btn.textContent = '🌐 ОТКРЫТЬ ЯНДЕКС.МАРКЕТ';
+                btn.onclick = () => {
+                    antiDetectSystem.openYandexMarket();
+                    btn.disabled = true;
+                    btn.textContent = '✅ ОТКРЫВАЕМ...';
+                };
+                btn.disabled = false;
+                
+                // Автоматически открываем через 3 секунды
+                setTimeout(() => {
+                    antiDetectSystem.openYandexMarket();
+                }, 3000);
+            } else {
+                btn.textContent = '🔄 ПОВТОРИТЬ ПОПЫТКУ';
+                btn.onclick = startAntiDetect;
+                btn.disabled = false;
+            }
+        }
+
+        // ============================================
+        // ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ
+        // ============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            logger.success('Антидетект система загружена');
+            logger.log('Нажмите кнопку для запуска');
+            
+            // Показываем текущий User-Agent
+            logger.log(`Текущий User-Agent: ${navigator.userAgent.substring(0, 80)}...`);
+        });
+
+        // ============================================
+        // API для Telegram WebApp
+        // ============================================
+        window.TelegramAntiDetect = {
+            generateAndApply: async function() {
+                antiDetectSystem = new AntiDetectSystem();
+                const fingerprint = FingerprintGenerator.generateFingerprint();
+                await antiDetectSystem.applyFingerprint(fingerprint);
+                antiDetectSystem.displayFingerprintInfo();
+                return fingerprint;
+            },
+            
+            openMarket: function() {
+                if (antiDetectSystem) {
+                    antiDetectSystem.openYandexMarket();
+                }
+            },
+            
+            getStatus: function() {
+                return {
+                    applied: antiDetectSystem?.isApplied || false,
+                    fingerprint: antiDetectSystem?.fingerprint || null,
+                    tests: antiDetectSystem?.getDetectionTest() || {}
+                };
+            }
+        };
+    </script>
+</body>
+</html>
